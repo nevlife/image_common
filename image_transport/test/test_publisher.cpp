@@ -60,6 +60,18 @@ TEST_F(TestPublisher, publisher) {
   pub.publish(sensor_msgs::msg::Image::ConstSharedPtr());
 }
 
+TEST_F(TestPublisher, parameters_of_a_topic_outside_the_namespace) {
+  auto node = rclcpp::Node::make_shared("test_publisher", "/a_long_namespace");
+  auto outside = image_transport::create_publisher(*node, "/image", rclcpp::SystemDefaultsQoS());
+  EXPECT_TRUE(node->has_parameter("image.enable_pub_plugins"));
+  auto similar = image_transport::create_publisher(
+    *node, "/a_long_namespace_2/image", rclcpp::SystemDefaultsQoS());
+  EXPECT_TRUE(node->has_parameter("a_long_namespace_2.image.enable_pub_plugins"));
+  auto inside = image_transport::create_publisher(
+    *node, "camera/image", rclcpp::SystemDefaultsQoS());
+  EXPECT_TRUE(node->has_parameter("camera.image.enable_pub_plugins"));
+}
+
 TEST_F(TestPublisher, image_transport_publisher) {
   image_transport::ImageTransport it(*node_);
   auto pub = it.advertise("camera/image", 1);

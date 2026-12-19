@@ -119,12 +119,16 @@ Publisher::Publisher(
   impl_->base_topic_ = image_topic;
   impl_->loader_ = loader;
 
-  auto ns_len = std::string(node_interfaces.get_node_base_interface()->get_namespace()).length();
-  std::string param_base_name = image_topic.substr(ns_len);
-  std::replace(param_base_name.begin(), param_base_name.end(), '/', '.');
-  if (param_base_name.front() == '.') {
-    param_base_name = param_base_name.substr(1);
+  // The topic is outside the namespace when it was remapped to an absolute name, so the
+  // namespace is stripped only when it is a prefix of the topic.
+  const std::string ns = node_interfaces.get_node_base_interface()->get_namespace();
+  std::string param_base_name = image_topic;
+  if (ns.size() > 1 && param_base_name.rfind(ns + "/", 0) == 0) {
+    param_base_name.erase(0, ns.size() + 1);
+  } else if (!param_base_name.empty() && param_base_name.front() == '/') {
+    param_base_name.erase(0, 1);
   }
+  std::replace(param_base_name.begin(), param_base_name.end(), '/', '.');
   rclcpp::ParameterValue allowlist_vec_param;
   std::vector<std::string> allowlist_vec;
   std::set<std::string> allowlist;
